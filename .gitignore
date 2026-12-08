@@ -1,0 +1,24 @@
+# Build output
+/build_x64/
+/build/
+/release/
+/.deps/
+
+# OBS plugin template cmake scripts (cloned at build time)
+/cmake/
+
+# Compiled binaries (shipped via Releases, not git)
+*.dll
+*.exe
+*.pdb
+*.exp
+*.lib
+*.obj
+
+# Keep the hook out of git (it's attached to the Release instead)
+/data/depth_hook.dll
+
+# Editor/OS cruft
+.vs/
+*.user
+Thumbs.db
