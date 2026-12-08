@@ -7,13 +7,14 @@
 # OBS plugin template cmake scripts (cloned at build time)
 /cmake/
 
-# Compiled binaries (shipped via Releases, not git)
+# Compiled binaries and release archives (shipped via Releases, not git)
 *.dll
 *.exe
 *.pdb
 *.exp
 *.lib
 *.obj
+*.zip
 
 # Keep the hook out of git (it's attached to the Release instead)
 /data/depth_hook.dll
