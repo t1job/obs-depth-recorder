@@ -33,6 +33,7 @@ extra file through the CPU.
    [Releases](../../releases).
 2. Extract it into `C:\ProgramData\obs-studio\plugins\` so you end up with
    `C:\ProgramData\obs-studio\plugins\obs-depth-capture\bin\64bit\obs-depth-capture.dll`.
+   When updating, close OBS **and the game** first.
 3. Restart OBS and add a **Depth Capture** source to a scene.
 
 ## Usage
