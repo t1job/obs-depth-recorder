@@ -30,6 +30,11 @@ extern struct obs_source_info depth_source_info;
 // Caller must obs_source_release() it.
 obs_source_t* depth_source_get_active();
 
+// Start trigger (depth-trigger.cpp): an encoder/output pair that produces nothing
+// and only exists to be the last member of an encoder group to start.
+void depth_trigger_register();
+obs_output_t* depth_trigger_create(video_t* video, obs_encoder_t** encoder);
+
 // Output side (depth-output.cpp)
 void depth_outputs_init();
 void depth_outputs_shutdown();

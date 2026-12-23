@@ -64,6 +64,7 @@ struct SharedConfig {
     volatile LONG shared_handle = 0;    // legacy DXGI shared handle (32-bit value)
     volatile LONG shared_frame = 0;     // bumped every frame depth is written
     volatile LONG shared_has_depth = 0; // 1 if the last frame contained depth
+    volatile LONG target_pid = 0;       // only this process publishes (0 = any)
 };
 
 class SharedConfigView {

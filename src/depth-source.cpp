@@ -35,6 +35,7 @@
 #include <atomic>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 
 namespace {
@@ -163,6 +164,7 @@ struct DepthSource {
     std::wstring target_exe;
     DWORD injected_pid = 0;
     DWORD failed_pid = 0;
+    std::set<DWORD> loaded_pids;  // processes that already have the hook DLL
     std::string inject_error;
     bool force_inject = false;
 
@@ -198,17 +200,45 @@ void push_settings(DepthSource* ds, obs_data_t* settings) {
     c->z_far = static_cast<float>(obs_data_get_double(settings, "z_far"));
 }
 
+// Games such as Roblox Studio run several processes with the same name, and the
+// biggest window changes as they are opened, resized and minimized. Stay with
+// the one we have for as long as it is delivering depth.
+bool current_hook_working(DepthSource* ds) {
+    const dr::SharedConfig* c = ds->cfg.get();
+    return c && ds->injected_pid && c->hooked_pid == static_cast<LONG>(ds->injected_pid) &&
+           c->candidate_depth_count > 0 && pid_alive(ds->injected_pid) &&
+           iequals(exe_name_of_pid(ds->injected_pid), ds->target_exe);
+}
+
+void set_injected_pid(DepthSource* ds, DWORD pid) {
+    ds->injected_pid = pid;
+    if (dr::SharedConfig* c = ds->cfg.get()) {
+        InterlockedExchange(&c->candidate_depth_count, 0);
+        InterlockedExchange(&c->target_pid, static_cast<LONG>(pid));
+    }
+}
+
 void try_inject(DepthSource* ds) {
+    if (!ds->force_inject && current_hook_working(ds)) return;
+    std::erase_if(ds->loaded_pids, [](DWORD p) { return !pid_alive(p); });
+
     const DWORD pid = find_pid_by_exe(ds->target_exe);
     if (!pid) {
         if (ds->injected_pid && !pid_alive(ds->injected_pid)) {
-            ds->injected_pid = 0;
+            set_injected_pid(ds, 0);
             destroy_texture(ds);
             ds->tex_seq = -1;
         }
         return;
     }
     if (!ds->force_inject && (pid == ds->injected_pid || pid == ds->failed_pid)) return;
+    if (!ds->force_inject && ds->loaded_pids.count(pid)) {
+        set_injected_pid(ds, pid);
+        ds->failed_pid = 0;
+        ds->inject_error.clear();
+        DC_LOG(LOG_INFO, "switched to pid %lu", pid);
+        return;
+    }
     ds->force_inject = false;
 
     char* dll_utf8 = obs_module_file("depth_hook.dll");
@@ -223,7 +253,8 @@ void try_inject(DepthSource* ds) {
 
     std::wstring err;
     if (dr::inject_dll(pid, dll, &err)) {
-        ds->injected_pid = pid;
+        ds->loaded_pids.insert(pid);
+        set_injected_pid(ds, pid);
         ds->failed_pid = 0;
         ds->inject_error.clear();
         DC_LOG(LOG_INFO, "hooked %s (pid %lu)", wide_to_utf8(ds->target_exe).c_str(), pid);
@@ -305,6 +336,7 @@ void ds_destroy(void* data) {
     if (dr::SharedConfig* c = ds->cfg.get()) {
         // Tell the hook to unload itself from the game
         InterlockedExchange(&c->obs_mode, 0);
+        InterlockedExchange(&c->target_pid, 0);
         InterlockedIncrement(&c->unload_seq);
     }
     delete ds;

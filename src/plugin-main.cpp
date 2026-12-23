@@ -32,6 +32,7 @@ const char* obs_module_description(void) {
 
 bool obs_module_load(void) {
     obs_register_source(&depth_source_info);
+    depth_trigger_register();
     depth_outputs_init();
     DC_LOG(LOG_INFO, "loaded");
     return true;
