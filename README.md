@@ -46,8 +46,8 @@ extra file through the CPU.
    each clip, same resolution and frame rate.
 4. In your editor, line the depth file up with the color clip and use it as a
    depth matte:
-   - **Recordings** start on the same frame, so line up their **starts**. The
-     depth file runs slightly longer at the end.
+   - **Recordings** start and end on the same frame, so just line up their
+     **starts**.
    - **Replay Buffer clips**, and recordings started while the Replay Buffer or a
      stream is already running, can start at different points. Line those up by
      the shared audio.

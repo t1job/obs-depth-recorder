@@ -174,6 +174,8 @@ struct DepthSource {
     uint32_t height = 0;
 
     float poll_timer = 0.0f;
+    int no_depth_polls = 0;
+    LONG last_frame = 0;
     obs_hotkey_id cycle_hotkey = OBS_INVALID_HOTKEY_ID;
 };
 
@@ -262,6 +264,21 @@ void try_inject(DepthSource* ds) {
         ds->failed_pid = pid;
         ds->inject_error = wide_to_utf8(err);
         DC_LOG(LOG_WARNING, "hook failed for pid %lu: %s", pid, ds->inject_error.c_str());
+    }
+}
+
+// The last image stays up when there is no depth, so note it in the log
+void log_if_stuck(DepthSource* ds) {
+    const dr::SharedConfig* c = ds->cfg.get();
+    if (!c || !ds->injected_pid || c->hooked_pid != static_cast<LONG>(ds->injected_pid)) return;
+    const bool stuck = c->shared_frame == ds->last_frame || !c->shared_has_depth;
+    ds->last_frame = c->shared_frame;
+    if (!stuck) {
+        if (ds->no_depth_polls >= 3) DC_LOG(LOG_INFO, "depth is back");
+        ds->no_depth_polls = 0;
+    } else if (++ds->no_depth_polls == 3) {
+        DC_LOG(LOG_WARNING, "no new depth for 3 seconds (%ldx%ld, %ld buffers found)", c->shared_width,
+               c->shared_height, c->candidate_depth_count);
     }
 }
 
@@ -449,6 +466,7 @@ void ds_tick(void* data, float seconds) {
         ds->poll_timer = 0.0f;
         if (!ds->cfg.get()) ds->cfg.open_or_create(true);
         try_inject(ds);
+        log_if_stuck(ds);
     }
 
     dr::SharedConfig* c = ds->cfg.get();

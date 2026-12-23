@@ -527,6 +527,12 @@ void sync_tick(void*, float seconds) {
     }
 }
 
+// OBS sends this right before it takes the time that ends its recording. Ending
+// ours at the same moment makes both files stop on the same frame.
+void on_main_record_stopping(void*, calldata_t*) {
+    if (g.record) obs_output_stop(g.record);
+}
+
 void start_depth_record() {
     obs_output_t* main = obs_frontend_get_recording_output();
     if (!main) return;
@@ -535,6 +541,7 @@ void start_depth_record() {
     if (path.empty()) path = obs_data_get_string(ms, "url");
     obs_data_release(ms);
     const obs_encoder_t* main_enc = obs_output_get_video_encoder(main);
+    signal_handler_connect(obs_output_get_signal_handler(main), "stopping", on_main_record_stopping, nullptr);
     obs_output_release(main);
     if (path.empty()) {
         DC_LOG(LOG_WARNING, "could not read the recording path; depth recording skipped");
@@ -571,6 +578,11 @@ void start_depth_record() {
 }
 
 void stop_depth_record() {
+    if (obs_output_t* main = obs_frontend_get_recording_output()) {
+        signal_handler_disconnect(obs_output_get_signal_handler(main), "stopping", on_main_record_stopping, nullptr);
+        obs_output_release(main);
+    }
+    // Normally it is ending already; this is for when OBS's stopped by itself
     if (g.record) obs_output_stop(g.record);
 }
 
