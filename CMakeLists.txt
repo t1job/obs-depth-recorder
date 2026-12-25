@@ -21,7 +21,14 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::obs-frontend-api)
 
 target_sources(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE src/plugin-main.cpp src/depth-source.cpp src/depth-output.cpp src/depth-trigger.cpp src/injector.cpp)
+  PRIVATE src/plugin-main.cpp
+          src/capture-output.cpp
+          src/capture-source.cpp
+          src/depth-trigger.cpp
+          src/hook-session.cpp
+          src/injector.cpp
+          src/lossless-encoder.cpp
+          src/utvideo.cpp)
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE src)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)

@@ -18,6 +18,8 @@ enum class OverlayCorner : uint32_t {
     BottomRight = 3,
 };
 
+inline constexpr LONG kHookVersion = 110;  // SharedConfig::hook_version
+
 inline constexpr wchar_t kConfigMappingName[] = L"Local\\DepthRecorderConfigV1";
 inline constexpr wchar_t kRingMappingName[]   = L"Local\\DepthRecorderRingV1";
 inline constexpr wchar_t kFrameEventName[]    = L"Local\\DepthRecorderFrameEventV1";
@@ -65,6 +67,29 @@ struct SharedConfig {
     volatile LONG shared_frame = 0;     // bumped every frame depth is written
     volatile LONG shared_has_depth = 0; // 1 if the last frame contained depth
     volatile LONG target_pid = 0;       // only this process publishes (0 = any)
+
+    // Added in 1.1.0. A process that still has an older hook loaded leaves
+    // hook_version at 0, and an older recorder leaves the settings at 0.
+    volatile LONG hook_version = 0;
+
+    // Normal capture (OBS mode, DirectX 11)
+    volatile LONG normal_enabled = 0;
+    volatile LONG normal_world_space = 0;  // Roblox only
+    volatile LONG normal_smooth = 1;       // Roblox only; others get one normal per triangle
+    volatile LONG normal_flip_green = 0;
+    volatile LONG normal_background = 0;   // 0xAABBGGRR
+    float normal_fov = 70.0f;              // vertical, degrees; not needed for Roblox
+    volatile LONG shared_normal_handle = 0;
+    volatile LONG shared_normal_ok = 0;
+
+    // Wireframe capture (OBS mode, DirectX 11)
+    volatile LONG wire_enabled = 0;
+    volatile LONG wire_thickness = 1;      // pixels
+    volatile LONG wire_see_all = 0;        // hidden lines too
+    volatile LONG wire_color = -1;         // 0xAABBGGRR
+    volatile LONG wire_background = 0;     // 0xAABBGGRR
+    volatile LONG shared_wire_handle = 0;
+    volatile LONG shared_wire_ok = 0;
 };
 
 class SharedConfigView {

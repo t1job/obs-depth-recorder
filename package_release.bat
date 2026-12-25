@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 set "HERE=%~dp0"
-set "VERSION=0.1.6"
+set "VERSION=1.1.0"
 set "PLUGIN=obs-depth-capture"
 set "STAGE=release\%PLUGIN%"
 set "ZIP=%PLUGIN%-%VERSION%-windows-x64.zip"

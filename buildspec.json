@@ -38,7 +38,7 @@
     },
     "name": "obs-depth-capture",
     "displayName": "Depth Capture",
-    "version": "0.1.6",
+    "version": "1.1.0",
     "author": "tjob",
     "website": "https://github.com/xa1on/depth_recorder",
     "email": "none@example.com"

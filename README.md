@@ -1,22 +1,27 @@
 # OBS Depth Capture
 
-An OBS Studio plugin that records a game's **depth buffer** as a second video,
-in sync with your normal recording or Replay Buffer. Drop the depth pass under
-your gameplay in After Effects (or any editor) to drive effects like
-depth-of-field, fog, and atmosphere.
+An OBS Studio plugin that records a game's **depth buffer**, **normals** and
+**wireframe** as extra videos, in sync with your normal recording or Replay
+Buffer. Use them with your gameplay in After Effects (or any editor) to drive
+effects like depth-of-field, fog, relighting and wireframe reveals.
 
-It renders depth on the GPU and hands it to OBS as a shared texture (the same
-way Game Capture works), so it keeps up even at high frame rates and writes no
-extra file through the CPU.
+It renders them on the GPU and hands them to OBS as shared textures (the same
+way Game Capture works), so it keeps up even at high frame rates.
 
 ## Features
 
-- A **Depth Capture** source: pick a game window and it shows the live depth buffer.
-- A matching **depth Replay Buffer** and **depth Recording** that run alongside
-  OBS's own, saving `<your recording>_depth.mkv` next to each clip.
-- A **"Save Replay (with depth, in sync)"** hotkey that cuts both buffers on the
-  same frame.
-- Game audio is muxed into the depth file so clips are easy to line up.
+- Three sources, each with its own settings and its own video file:
+  - **Depth Capture**: how far away everything is.
+  - **Normal Capture**: which way every surface faces.
+  - **Wire Capture**: the triangles everything is made of, with your choice of
+    line color, thickness, hidden lines and background.
+- A matching **Replay Buffer** and **Recording** for each, running alongside OBS's
+  own and saving `<your recording>_depth`, `_normal` and `_wire` next to each clip.
+- Three depth formats: Gray8, ColorPhase and lossless RGB24. Normals and wireframe
+  can be lossless too.
+- A **"Save Replay (with depth, normals and wireframe, in sync)"** hotkey that cuts
+  all buffers on the same frame.
+- Game audio is muxed into every file so clips are easy to line up.
 - Controls for Z-Near / Z-Far, Reversed-Z, linearization, and cycling between
   depth buffers.
 
@@ -34,28 +39,62 @@ extra file through the CPU.
 2. Extract it into `C:\ProgramData\obs-studio\plugins\` so you end up with
    `C:\ProgramData\obs-studio\plugins\obs-depth-capture\bin\64bit\obs-depth-capture.dll`.
    When updating, close OBS **and the game** first.
-3. Restart OBS and add a **Depth Capture** source to a scene.
+3. Restart OBS and add a **Depth Capture**, **Normal Capture** or **Wire Capture**
+   source to a scene.
 
 ## Usage
 
-1. Add a **Depth Capture** source and pick your game from the list.
-2. Open its properties and check the status line says it's hooked and found
-   depth buffers. If the preview looks wrong, press **Next depth buffer**, and
-   adjust **Z-Far** / **Reversed-Z**.
-3. Record or run the Replay Buffer as normal. You'll get a `_depth` file next to
-   each clip, same resolution and frame rate.
-4. In your editor, line the depth file up with the color clip and use it as a
-   depth matte:
+1. Add the sources you want and pick your game from the list. All of them capture
+   the same game, so you only have to pick it once.
+2. Open the properties and check the status line says it's hooked and found
+   depth buffers. If the preview looks wrong, press **Next depth buffer**. For
+   depth, adjust **Z-Far** / **Reversed-Z**.
+3. Record or run the Replay Buffer as normal. You'll get one extra file per source
+   next to each clip, same resolution and frame rate.
+   The order of the sources doesn't matter for these files, and hidden sources are
+   saved too. Your normal recording shows what the preview shows, so keep Game
+   Capture on top or hide the others.
+4. In your editor, line the files up with the color clip:
    - **Recordings** start and end on the same frame, so just line up their
      **starts**.
    - **Replay Buffer clips**, and recordings started while the Replay Buffer or a
-     stream is already running, can start at different points. Line those up by
-     the shared audio.
+     stream is already running, normally start on the same frame too, but can be up
+     to a few seconds apart, mostly with the x264 encoder. Check those against the
+     shared audio.
+
+### Depth formats
+
+| Format | File | Steps of depth | Good to know |
+| --- | --- | --- | --- |
+| Gray8 | H.264, same type as your recording | 256 | Ready to use as a matte |
+| ColorPhase | H.264, same type as your recording | about 7x finer than Gray8 | Needs decoding; wrong right at the edges of objects |
+| RGB24 Lossless | Ut Video, always `.mkv` | 16.7 million, exact | Needs decoding; very large files |
+
+- **ColorPhase** (colors from 0 to 1): `phase = atan2(B - 0.5, G - 0.5) / 2π`, then
+  `depth = (round(R * 8 - phase) + phase) / 8`.
+- **RGB24** (colors from 0 to 255): `depth = (R * 65536 + G * 256 + B) / 16777215`. This
+  is the game's own depth value, so Z-Near, Z-Far, Reversed-Z and Linearize don't
+  change it. Set OBS's output size to the game's size, or pixels are skipped or
+  doubled.
+- **Lossless files are huge.** Depth at 1080p can take about 4 to 5 MB per frame, which
+  is some 16 GB per minute at 60 fps. Lossless replays stay in memory, and get
+  shorter than your Replay Buffer once they reach the limit in the source's
+  settings.
+
+### Normals
+
+- Red is right, green is up and blue is toward the camera (OpenGL style). Turn on
+  **Flip green** for DirectX style.
+- **Roblox**: smooth surfaces are smooth, and normals can be relative to the world
+  instead of the camera. They come from the meshes, so bumps that are only in a
+  texture don't show.
+- **Other games**: one normal per triangle, so round objects look faceted. Set the
+  field of view to the game's.
 
 ## ⚠️ Anti-cheat warning
 
 This plugin works by injecting a DLL into the target game to read its depth
-buffer. **Do not use it on online games protected by anti-cheat** (Valorant,
+buffer and geometry. **Do not use it on online games protected by anti-cheat** (Valorant,
 Fortnite, Apex, CS2 on official servers, Roblox's game client, etc.) — anti-cheat
 systems detect injection and can ban your account.
 

@@ -21,7 +21,7 @@
 // A video encoder that never emits a packet, and an output to run it.
 // It can't be an audio encoder: OBS 33 divides by the frame rate divisor of every
 // encoder in a group, which is 0 for audio.
-// See the comment on sync_tick() in depth-output.cpp for why this exists.
+// See the comment on prepare_synced_start() in capture-output.cpp for why this exists.
 
 #include "depth-capture.h"
 
@@ -39,6 +39,7 @@ obs_encoder_info make_encoder() {
     info.get_name = [](void*) { return "Depth Capture start trigger"; };
     info.create = [](obs_data_t*, obs_encoder_t* encoder) -> void* { return encoder; };
     info.destroy = [](void*) {};
+    info.update = [](void*, obs_data_t*) { return true; };  // OBS calls it for every member of a group
     info.encode = [](void*, encoder_frame*, encoder_packet*, bool* received) {
         *received = false;
         return true;

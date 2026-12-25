@@ -27,18 +27,20 @@ const char* obs_module_name(void) {
 }
 
 const char* obs_module_description(void) {
-    return "Records a game's depth buffer as a separate video next to OBS recordings and replay buffer saves.";
+    return "Records a game's depth buffer, normals and wireframe as separate videos next to OBS recordings and "
+           "replay buffer saves.";
 }
 
 bool obs_module_load(void) {
-    obs_register_source(&depth_source_info);
+    capture_sources_register();
+    lossless_encoder_register();
     depth_trigger_register();
-    depth_outputs_init();
+    capture_outputs_init();
     DC_LOG(LOG_INFO, "loaded");
     return true;
 }
 
 void obs_module_unload(void) {
-    depth_outputs_shutdown();
+    capture_outputs_shutdown();
     DC_LOG(LOG_INFO, "unloaded");
 }
